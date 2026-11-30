@@ -6,25 +6,28 @@ locals {
   perimeter_ingress_rules = !local.perimeter_enabled ? {} : merge(
     {
       "Centralised logging organisation sink" = {
-        identities = [google_logging_organization_sink.observability.writer_identity]
-        resources  = ["projects/${data.google_project.observability.number}"]
-        service    = "logging.googleapis.com"
-        method     = "*"
+        identities    = [google_logging_organization_sink.observability.writer_identity]
+        identity_type = null
+        resources     = ["projects/${data.google_project.observability.number}"]
+        service       = "logging.googleapis.com"
+        method        = "*"
       }
     },
     { for title in local.azure_integration_rule_titles : title => module.azure_integration[0].perimeter_ingress_rules[title] },
     var.drive_inventory_export == null ? {} : {
       "Google Drive inventory export" = {
-        identities = ["serviceAccount:${var.drive_inventory_export.service_account}"]
-        resources  = ["projects/${data.google_project.observability.number}"]
-        service    = "bigquery.googleapis.com"
-        method     = "*"
+        identities    = ["serviceAccount:${var.drive_inventory_export.service_account}"]
+        identity_type = null
+        resources     = ["projects/${data.google_project.observability.number}"]
+        service       = "bigquery.googleapis.com"
+        method        = "*"
       }
     },
   )
 
   # Known while planning, unlike the submodule's rules, as for_each requires
   azure_integration_rule_titles = var.azure_integration == null ? [] : concat(
+    ["Azure Workload Identity Federation token exchange", "Azure Workload Identity Federation impersonation"],
     var.azure_integration.sentinel ? ["Microsoft Sentinel"] : [],
     var.azure_integration.defender_for_cloud != null ? ["Microsoft Defender for Cloud"] : [],
   )
@@ -41,7 +44,8 @@ resource "google_access_context_manager_service_perimeter_ingress_policy" "rules
   title     = each.key
 
   ingress_from {
-    identities = each.value.identities
+    identities    = each.value.identities
+    identity_type = each.value.identity_type
 
     sources {
       access_level = "*"
@@ -76,7 +80,8 @@ resource "google_access_context_manager_service_perimeter_dry_run_ingress_policy
   title     = each.key
 
   ingress_from {
-    identities = each.value.identities
+    identities    = each.value.identities
+    identity_type = each.value.identity_type
 
     sources {
       access_level = "*"

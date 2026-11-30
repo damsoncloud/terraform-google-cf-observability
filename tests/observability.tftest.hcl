@@ -567,11 +567,29 @@ run "azure_integration" {
       output.azure_workload_identity_pool == module.azure_integration[0].workload_identity_pool &&
       toset(keys(google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules)) == toset([
         "Centralised logging organisation sink",
+        "Azure Workload Identity Federation token exchange",
+        "Azure Workload Identity Federation impersonation",
         "Microsoft Sentinel",
         "Microsoft Defender for Cloud",
       ])
     )
     error_message = "The Azure integration's ingress rules must be added to the perimeter."
+  }
+
+  assert {
+    condition = (
+      google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Azure Workload Identity Federation token exchange"].ingress_from[0].identity_type == "ANY_IDENTITY" &&
+      length(google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Azure Workload Identity Federation token exchange"].ingress_from[0].identities) == 0 &&
+      google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Azure Workload Identity Federation token exchange"].ingress_to[0].resources == tolist(["projects/333333333333"]) &&
+      google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Azure Workload Identity Federation token exchange"].ingress_to[0].operations[0].service_name == "sts.googleapis.com" &&
+      google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Azure Workload Identity Federation impersonation"].ingress_from[0].identities == tolist([
+        "principalSet://iam.googleapis.com/projects/333333333333/locations/global/workloadIdentityPools/aabbccdd111122223333444455556666/*"
+      ]) &&
+      google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Azure Workload Identity Federation impersonation"].ingress_from[0].identity_type == null &&
+      google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Azure Workload Identity Federation impersonation"].ingress_to[0].resources == tolist(["projects/333333333333"]) &&
+      google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Azure Workload Identity Federation impersonation"].ingress_to[0].operations[0].service_name == "iamcredentials.googleapis.com"
+    )
+    error_message = "The Azure connectors must exchange their tokens and impersonate their service accounts in the Observability project from outside the perimeter."
   }
 
   assert {
