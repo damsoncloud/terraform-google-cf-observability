@@ -9,7 +9,8 @@ Microsoft Entra ID tenant. It is called by cf-observability when its `azure_inte
   `defender-for-cloud` submodule, the log hydration bucket, and a sink publishing the audit logs to a topic consumed by Defender for Cloud. The organisation-level log sink
   routes the logs of the whole organisation to the project, so the audit logs of the whole organisation are published.
 
-Its `perimeter_ingress_rules` output holds the ingress rules of the service accounts, used from Azure, which cf-observability adds to the VPC Service Controls perimeter.
+Its `perimeter_ingress_rules` output holds the ingress rules, used from Azure, which cf-observability adds to the VPC Service Controls perimeter: the token exchange and
+the impersonation of the service accounts by the federated identities, in the Observability project, and the access of the service accounts.
 
 The connectors are created in Azure after the installation, with the Workload Identity pool and the project.
 
@@ -33,7 +34,7 @@ The connectors are created in Azure after the installation, with the Workload Id
 
 | Name | Description |
 | ---- | ----------- |
-| perimeter\_ingress\_rules | Ingress rules of the integration's service accounts, used from Azure, into the VPC Service Controls perimeter, by rule title. |
+| perimeter\_ingress\_rules | Ingress rules of the integration, used from Azure, into the VPC Service Controls perimeter, by rule title: the token exchange and the impersonation of the service accounts by the federated identities in the Observability project, and the access of the service accounts. |
 | workload\_identity\_pool | Resource name of the Workload Identity pool of the Azure tenant, configured in the Microsoft Sentinel and Defender for Cloud connectors. |
 <!-- markdownlint-restore -->
 <!-- END_TF_DOCS -->

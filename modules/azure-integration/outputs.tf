@@ -4,14 +4,35 @@ output "workload_identity_pool" {
 }
 
 output "perimeter_ingress_rules" {
-  description = "Ingress rules of the integration's service accounts, used from Azure, into the VPC Service Controls perimeter, by rule title."
+  description = <<-EOT
+  Ingress rules of the integration, used from Azure, into the VPC Service Controls perimeter, by rule title: the token exchange and the impersonation of the service
+  accounts by the federated identities in the Observability project, and the access of the service accounts.
+  EOT
   value = merge(
+    {
+      # The token exchange has no authenticated identity, so only ANY_IDENTITY matches it; the providers' attribute conditions restrict the tokens
+      "Azure Workload Identity Federation token exchange" = {
+        identities    = []
+        identity_type = "ANY_IDENTITY"
+        resources     = ["projects/${var.project_number}"]
+        service       = "sts.googleapis.com"
+        method        = "*"
+      }
+      "Azure Workload Identity Federation impersonation" = {
+        identities    = ["principalSet://iam.googleapis.com/projects/${var.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.azure.workload_identity_pool_id}/*"]
+        identity_type = null
+        resources     = ["projects/${var.project_number}"]
+        service       = "iamcredentials.googleapis.com"
+        method        = "*"
+      }
+    },
     var.sentinel ? {
       "Microsoft Sentinel" = {
-        identities = [google_service_account.sentinel[0].member]
-        resources  = ["projects/${var.project_number}"]
-        service    = "pubsub.googleapis.com"
-        method     = "*"
+        identities    = [google_service_account.sentinel[0].member]
+        identity_type = null
+        resources     = ["projects/${var.project_number}"]
+        service       = "pubsub.googleapis.com"
+        method        = "*"
       }
     } : {},
     local.defender_for_cloud ? {
@@ -24,9 +45,10 @@ output "perimeter_ingress_rules" {
             "serviceAccount:service-220551266886@compute-system.iam.gserviceaccount.com",
           ],
         )
-        resources = ["*"]
-        service   = "*"
-        method    = "*"
+        identity_type = null
+        resources     = ["*"]
+        service       = "*"
+        method        = "*"
       }
     } : {},
   )
