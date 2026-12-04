@@ -230,7 +230,7 @@ run "no_perimeter" {
   }
 }
 
-run "perimeter_dry_run" {
+run "perimeter" {
   variables {
     vpc_service_controls = {
       perimeter_name = "accessPolicies/555555555555/servicePerimeters/cloud_foundations_production"
@@ -239,7 +239,6 @@ run "perimeter_dry_run" {
 
   assert {
     condition = (
-      length(google_access_context_manager_service_perimeter_ingress_policy.rules) == 0 &&
       google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Centralised logging organisation sink"].perimeter == "accessPolicies/555555555555/servicePerimeters/cloud_foundations_production" &&
       google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Centralised logging organisation sink"].ingress_from[0].identities == tolist([output.organization_sink_writer_identity]) &&
       google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Centralised logging organisation sink"].ingress_from[0].sources[0].access_level == "*" &&
@@ -247,26 +246,16 @@ run "perimeter_dry_run" {
       google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules["Centralised logging organisation sink"].ingress_to[0].operations[0].service_name == "logging.googleapis.com" &&
       toset(keys(google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules)) == toset(["Centralised logging organisation sink"])
     )
-    error_message = "In dry-run mode, only the ingress rule of the organisation-level sink into the Observability project must be added, to the dry-run configuration only; the SCC notifications need none."
-  }
-}
-
-run "perimeter_enforced" {
-  variables {
-    vpc_service_controls = {
-      perimeter_name = "accessPolicies/555555555555/servicePerimeters/cloud_foundations_production"
-      mode           = "enforced"
-    }
+    error_message = "Only the ingress rule of the organisation-level sink into the Observability project must be added; the SCC notifications need none."
   }
 
   assert {
     condition = (
-      length(google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules) == 1 &&
       length(google_access_context_manager_service_perimeter_ingress_policy.rules) == 1 &&
       google_access_context_manager_service_perimeter_ingress_policy.rules["Centralised logging organisation sink"].ingress_from[0].identities == tolist([output.organization_sink_writer_identity]) &&
       google_access_context_manager_service_perimeter_ingress_policy.rules["Centralised logging organisation sink"].ingress_to[0].resources == tolist(["projects/333333333333"])
     )
-    error_message = "In enforced mode, the ingress rule must be added to both configurations."
+    error_message = "The ingress rule must be added to the enforced configuration too, whatever the perimeter's mode."
   }
 }
 
@@ -276,7 +265,6 @@ run "invalid_perimeter" {
   variables {
     vpc_service_controls = {
       perimeter_name = "cloud_foundations_production"
-      mode           = "enforce"
     }
   }
 
