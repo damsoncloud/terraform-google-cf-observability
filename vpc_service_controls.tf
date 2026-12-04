@@ -1,6 +1,5 @@
 locals {
-  perimeter_enabled  = var.vpc_service_controls != null
-  perimeter_enforced = local.perimeter_enabled && try(var.vpc_service_controls.mode, null) == "enforced"
+  perimeter_enabled = var.vpc_service_controls != null
 
   # Flows into the perimeter from outside it, by rule title
   perimeter_ingress_rules = !local.perimeter_enabled ? {} : merge(
@@ -38,7 +37,7 @@ data "google_project" "observability" {
 }
 
 resource "google_access_context_manager_service_perimeter_ingress_policy" "rules" {
-  for_each = local.perimeter_enforced ? local.perimeter_ingress_rules : {}
+  for_each = local.perimeter_ingress_rules
 
   perimeter = var.vpc_service_controls.perimeter_name
   title     = each.key
