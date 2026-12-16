@@ -8,6 +8,11 @@ output "log_bucket" {
   value       = google_logging_project_bucket_config.observability.id
 }
 
+output "policy_log_view" {
+  description = "ID of the log view of the Policy Denied audit logs in the centralised logging bucket (`projects/<project>/locations/<region>/buckets/<bucket>/views/policy`)."
+  value       = google_logging_log_view.policy.id
+}
+
 output "log_linked_dataset" {
   description = "ID of the BigQuery dataset linked to the centralised logging bucket."
   value       = google_logging_linked_dataset.observability.link_id

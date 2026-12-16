@@ -79,6 +79,26 @@ resource "google_logging_log_view_iam_member" "viewers" {
   member   = "group:${local.viewers_group}"
 }
 
+# The Policy Denied audit logs, e.g. the violations of the dry-run organisation policies and perimeter, readable without the bucket's other logs,
+#   which include the Data Access audit logs
+resource "google_logging_log_view" "policy" {
+  name        = "policy"
+  bucket      = google_logging_project_bucket_config.observability.id
+  description = "Policy Denied audit logs of the organisation."
+  filter      = "LOG_ID(\"cloudaudit.googleapis.com/policy\")"
+}
+
+resource "google_logging_log_view_iam_member" "policy_viewers" {
+  for_each = toset(concat(["serviceAccount:${var.tf_bootstrap_email}"], var.policy_log_viewers))
+
+  parent   = "projects/${var.observability_project_id}"
+  location = var.region
+  bucket   = google_logging_project_bucket_config.observability.bucket_id
+  name     = google_logging_log_view.policy.name
+  role     = "roles/logging.viewAccessor"
+  member   = each.value
+}
+
 resource "google_logging_metric" "sink_errors" {
   project     = var.observability_project_id
   name        = "cf/centralised_logging/logging_sink_errors"
