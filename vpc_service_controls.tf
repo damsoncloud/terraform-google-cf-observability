@@ -24,6 +24,17 @@ locals {
     },
   )
 
+  # Flows out of the perimeter, by rule title: creating an organisation-level notification config, outside the perimeter, makes Security Command
+  # Centre check and grant the IAM policy of its Pub/Sub topic in the Observability project as the caller
+  perimeter_egress_rules = !local.perimeter_enabled || (var.scc_notifications == null && !try(var.azure_integration.sentinel, false)) ? {} : {
+    "Security Command Centre notification configs" = {
+      identities = ["serviceAccount:${var.tf_bootstrap_email}"]
+      resources  = ["projects/${data.google_project.observability.number}"]
+      service    = "pubsub.googleapis.com"
+      method     = "*"
+    }
+  }
+
   # Known while planning, unlike the submodule's rules, as for_each requires
   azure_integration_rule_titles = var.azure_integration == null ? [] : concat(
     ["Azure Workload Identity Federation token exchange", "Azure Workload Identity Federation impersonation"],
@@ -99,6 +110,60 @@ resource "google_access_context_manager_service_perimeter_dry_run_ingress_policy
         content {
           method = method_selectors.value
         }
+      }
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "google_access_context_manager_service_perimeter_egress_policy" "rules" {
+  for_each = local.perimeter_egress_rules
+
+  perimeter = var.vpc_service_controls.perimeter_name
+  title     = each.key
+
+  egress_from {
+    identities = each.value.identities
+  }
+
+  egress_to {
+    resources = each.value.resources
+
+    operations {
+      service_name = each.value.service
+
+      method_selectors {
+        method = each.value.method
+      }
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "google_access_context_manager_service_perimeter_dry_run_egress_policy" "rules" {
+  for_each = local.perimeter_egress_rules
+
+  perimeter = var.vpc_service_controls.perimeter_name
+  title     = each.key
+
+  egress_from {
+    identities = each.value.identities
+  }
+
+  egress_to {
+    resources = each.value.resources
+
+    operations {
+      service_name = each.value.service
+
+      method_selectors {
+        method = each.value.method
       }
     }
   }

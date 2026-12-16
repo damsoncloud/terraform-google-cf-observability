@@ -247,9 +247,11 @@ run "no_perimeter" {
   assert {
     condition = (
       length(google_access_context_manager_service_perimeter_ingress_policy.rules) == 0 &&
-      length(google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules) == 0
+      length(google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules) == 0 &&
+      length(google_access_context_manager_service_perimeter_egress_policy.rules) == 0 &&
+      length(google_access_context_manager_service_perimeter_dry_run_egress_policy.rules) == 0
     )
-    error_message = "No ingress rule must be added without a perimeter."
+    error_message = "No ingress or egress rule must be added without a perimeter."
   }
 }
 
@@ -279,6 +281,19 @@ run "perimeter" {
       google_access_context_manager_service_perimeter_ingress_policy.rules["Centralised logging organisation sink"].ingress_to[0].resources == tolist(["projects/333333333333"])
     )
     error_message = "The ingress rule must be added to the enforced configuration too, whatever the perimeter's mode."
+  }
+
+  assert {
+    condition = (
+      toset(keys(google_access_context_manager_service_perimeter_dry_run_egress_policy.rules)) == toset(["Security Command Centre notification configs"]) &&
+      google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].perimeter == "accessPolicies/555555555555/servicePerimeters/cloud_foundations_production" &&
+      google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_from[0].identities == tolist(["serviceAccount:tf-bootstrap@cmn-cf-bootstrap-a1b2.iam.gserviceaccount.com"]) &&
+      google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_to[0].resources == tolist(["projects/333333333333"]) &&
+      google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_to[0].operations[0].service_name == "pubsub.googleapis.com" &&
+      google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_to[0].operations[0].method_selectors[0].method == "*" &&
+      toset(keys(google_access_context_manager_service_perimeter_egress_policy.rules)) == toset(["Security Command Centre notification configs"])
+    )
+    error_message = "tf-bootstrap must manage the IAM policy of the SCC notifications' topic from the organisation-level notification config, in both configurations."
   }
 }
 
@@ -477,9 +492,34 @@ run "no_scc_notifications" {
   assert {
     condition = (
       length(module.scc_notifications) == 0 &&
-      toset(keys(google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules)) == toset(["Centralised logging organisation sink"])
+      toset(keys(google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules)) == toset(["Centralised logging organisation sink"]) &&
+      length(google_access_context_manager_service_perimeter_dry_run_egress_policy.rules) == 0 &&
+      length(google_access_context_manager_service_perimeter_egress_policy.rules) == 0
     )
-    error_message = "The SCC notifications and their ingress rule must not be set up when disabled."
+    error_message = "The SCC notifications and their egress rule must not be set up when disabled."
+  }
+}
+
+run "sentinel_without_scc_notifications" {
+  command = plan
+
+  variables {
+    scc_notifications = null
+    azure_integration = {
+      tenant_id = "AABBCCDD-1111-2222-3333-444455556666"
+      sentinel  = true
+    }
+    vpc_service_controls = {
+      perimeter_name = "accessPolicies/555555555555/servicePerimeters/cloud_foundations_production"
+    }
+  }
+
+  assert {
+    condition = (
+      toset(keys(google_access_context_manager_service_perimeter_dry_run_egress_policy.rules)) == toset(["Security Command Centre notification configs"]) &&
+      toset(keys(google_access_context_manager_service_perimeter_egress_policy.rules)) == toset(["Security Command Centre notification configs"])
+    )
+    error_message = "The Sentinel notification config needs the egress rule without the SCC notifications too."
   }
 }
 
