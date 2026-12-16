@@ -146,6 +146,23 @@ run "log_bucket" {
     )
     error_message = "The common environment's viewers must be able to read all the logs of the bucket."
   }
+
+  assert {
+    condition = (
+      google_logging_log_view.policy.bucket == output.log_bucket &&
+      google_logging_log_view.policy.filter == "LOG_ID(\"cloudaudit.googleapis.com/policy\")"
+    )
+    error_message = "The policy log view must hold the Policy Denied audit logs of the bucket only."
+  }
+
+  assert {
+    condition = (
+      keys(google_logging_log_view_iam_member.policy_viewers) == ["serviceAccount:tf-bootstrap@cmn-cf-bootstrap-a1b2.iam.gserviceaccount.com"] &&
+      google_logging_log_view_iam_member.policy_viewers["serviceAccount:tf-bootstrap@cmn-cf-bootstrap-a1b2.iam.gserviceaccount.com"].name == "policy" &&
+      google_logging_log_view_iam_member.policy_viewers["serviceAccount:tf-bootstrap@cmn-cf-bootstrap-a1b2.iam.gserviceaccount.com"].role == "roles/logging.viewAccessor"
+    )
+    error_message = "Only tf-bootstrap must be able to read the policy log view by default."
+  }
 }
 
 run "sink_errors_alert" {
@@ -179,6 +196,7 @@ run "custom_settings" {
     sres_group_suffix    = "oncall"
     viewers_group_suffix = "auditors"
     labels               = { component = "cf", owner = "team_at_example_com" }
+    policy_log_viewers   = ["group:gcp-security-reviewers@example.com"]
   }
 
   assert {
@@ -196,6 +214,11 @@ run "custom_settings" {
       google_logging_log_view_iam_member.viewers.member == "group:gcp-cmn-auditors@example.com"
     )
     error_message = "The groups must follow the suffix inputs."
+  }
+
+  assert {
+    condition     = contains(keys(google_logging_log_view_iam_member.policy_viewers), "group:gcp-security-reviewers@example.com")
+    error_message = "The further policy log viewers must be able to read the policy log view."
   }
 
   assert {

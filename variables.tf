@@ -49,7 +49,8 @@ variable "observability_project_id" {
 variable "tf_bootstrap_email" {
   description = <<-EOT
   Email of the `tf-bootstrap` service account applying the module, e.g. the `tf_bootstrap_email` output of cf-bootstrap,
-  granted the Service Account User role on the service accounts the module attaches to resources.
+  granted the Service Account User role on the service accounts the module attaches to resources, and read access to the
+  Policy Denied audit logs of the centralised logging bucket.
   EOT
   type        = string
 }
@@ -140,6 +141,13 @@ variable "viewers_group_suffix" {
   description = "Suffix of the common environment's viewers group (`gcp-<common short name>-<suffix>`), which can read all the logs of the centralised logging bucket."
   type        = string
   default     = "viewers"
+  nullable    = false
+}
+
+variable "policy_log_viewers" {
+  description = "Principals besides `tf-bootstrap`, e.g. `group:<email>`, which can read the Policy Denied audit logs of the centralised logging bucket, and only these."
+  type        = list(string)
+  default     = []
   nullable    = false
 }
 
