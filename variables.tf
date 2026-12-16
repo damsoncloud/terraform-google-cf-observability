@@ -171,8 +171,8 @@ variable "labels" {
 variable "vpc_service_controls" {
   description = <<-EOT
   The VPC Service Controls perimeter around the Observability project, to which the ingress rules of the organisation-level log sink, the Azure integration and the Drive inventory
-  export are added, and the egress rule of `tf-bootstrap` managing the IAM policy of the topics of the organisation-level Security Command Centre notification configs; not added
-  when null:
+  export are added, and the egress rule of `tf-bootstrap` to Security Command Centre, managing the organisation-level notification configs of the Observability project's
+  Pub/Sub topics; not added when null:
     `perimeter_name`, the perimeter's resource name, e.g. the `perimeter_name` output of cf-organization's vpc-service-controls submodule.
   The rules are added to both the enforced and the dry-run configuration, whatever the submodule's mode.
   EOT

@@ -24,13 +24,13 @@ locals {
     },
   )
 
-  # Flows out of the perimeter, by rule title: creating an organisation-level notification config, outside the perimeter, makes Security Command
-  # Centre check and grant the IAM policy of its Pub/Sub topic in the Observability project as the caller
+  # Flows out of the perimeter, by rule title: an organisation-level notification config, outside the perimeter, is created and updated with its
+  # Pub/Sub topic in the Observability project; egress rules cannot target an organisation, nor Security Command Centre's methods
   perimeter_egress_rules = !local.perimeter_enabled || (var.scc_notifications == null && !try(var.azure_integration.sentinel, false)) ? {} : {
     "Security Command Centre notification configs" = {
       identities = ["serviceAccount:${var.tf_bootstrap_email}"]
-      resources  = ["projects/${data.google_project.observability.number}"]
-      service    = "pubsub.googleapis.com"
+      resources  = ["*"]
+      service    = "securitycenter.googleapis.com"
       method     = "*"
     }
   }

@@ -288,12 +288,12 @@ run "perimeter" {
       toset(keys(google_access_context_manager_service_perimeter_dry_run_egress_policy.rules)) == toset(["Security Command Centre notification configs"]) &&
       google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].perimeter == "accessPolicies/555555555555/servicePerimeters/cloud_foundations_production" &&
       google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_from[0].identities == tolist(["serviceAccount:tf-bootstrap@cmn-cf-bootstrap-a1b2.iam.gserviceaccount.com"]) &&
-      google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_to[0].resources == tolist(["projects/333333333333"]) &&
-      google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_to[0].operations[0].service_name == "pubsub.googleapis.com" &&
+      google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_to[0].resources == tolist(["*"]) &&
+      google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_to[0].operations[0].service_name == "securitycenter.googleapis.com" &&
       google_access_context_manager_service_perimeter_dry_run_egress_policy.rules["Security Command Centre notification configs"].egress_to[0].operations[0].method_selectors[0].method == "*" &&
       toset(keys(google_access_context_manager_service_perimeter_egress_policy.rules)) == toset(["Security Command Centre notification configs"])
     )
-    error_message = "tf-bootstrap must manage the IAM policy of the SCC notifications' topic from the organisation-level notification config, in both configurations."
+    error_message = "tf-bootstrap must manage the organisation-level notification config of the SCC notifications' topic, in both configurations."
   }
 }
 
