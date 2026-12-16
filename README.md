@@ -14,7 +14,8 @@ Terraform module of the Damson Cloud GCP Cloud Foundations creating the observab
 * optionally, the Microsoft Sentinel and Defender for Cloud integration ([`modules/azure-integration`](modules/azure-integration)), with the Defender for Cloud service accounts and
   organisation roles of cf-organization's `defender-for-cloud` submodule,
 * optionally, the BigQuery dataset receiving the Google Drive inventory export from Google Workspace ([`modules/drive-inventory-export`](modules/drive-inventory-export)),
-* optionally, the ingress rules of the flows above into the VPC Service Controls perimeter of cf-organization.
+* optionally, the ingress rules of the flows above into the VPC Service Controls perimeter of cf-organization, and the egress rule of `tf-bootstrap` creating the
+  organisation-level Security Command Centre notification configs, which manage the IAM policy of their Pub/Sub topics as the caller.
 
 ## Usage
 
@@ -68,7 +69,7 @@ perimeter's ingress rules, the Azure integration and the Drive inventory export.
 | sres\_group\_suffix | Suffix of the common environment's SREs group (`gcp-<common short name>-<suffix>`), notified of the alerts. | `string` | `"sres"` | no |
 | tf\_bootstrap\_email | Email of the `tf-bootstrap` service account applying the module, e.g. the `tf_bootstrap_email` output of cf-bootstrap, granted the Service Account User role on the service accounts the module attaches to resources, and read access to the Policy Denied audit logs of the centralised logging bucket. | `string` | n/a | yes |
 | viewers\_group\_suffix | Suffix of the common environment's viewers group (`gcp-<common short name>-<suffix>`), which can read all the logs of the centralised logging bucket. | `string` | `"viewers"` | no |
-| vpc\_service\_controls | The VPC Service Controls perimeter around the Observability project, to which the ingress rules of the organisation-level log sink, the Azure integration and the Drive inventory export are added; not added when null:   `perimeter_name`, the perimeter's resource name, e.g. the `perimeter_name` output of cf-organization's vpc-service-controls submodule. The rules are added to both the enforced and the dry-run configuration, whatever the submodule's mode. | ```object({ perimeter_name = string })``` | `null` | no |
+| vpc\_service\_controls | The VPC Service Controls perimeter around the Observability project, to which the ingress rules of the organisation-level log sink, the Azure integration and the Drive inventory export are added, and the egress rule of `tf-bootstrap` managing the IAM policy of the topics of the organisation-level Security Command Centre notification configs; not added when null:   `perimeter_name`, the perimeter's resource name, e.g. the `perimeter_name` output of cf-organization's vpc-service-controls submodule. The rules are added to both the enforced and the dry-run configuration, whatever the submodule's mode. | ```object({ perimeter_name = string })``` | `null` | no |
 
 ## Outputs
 
