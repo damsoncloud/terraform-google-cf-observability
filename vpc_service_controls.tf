@@ -25,13 +25,16 @@ locals {
   )
 
   # Flows out of the perimeter, by rule title: an organisation-level notification config, outside the perimeter, is created and updated with its
-  # Pub/Sub topic in the Observability project; egress rules cannot target an organisation, nor Security Command Centre's methods
+  # Pub/Sub topic in the Observability project, whose IAM policy Security Command Centre checks and grants as the caller; egress rules can target
+  # neither an organisation nor Security Command Centre's methods
   perimeter_egress_rules = !local.perimeter_enabled || (var.scc_notifications == null && !try(var.azure_integration.sentinel, false)) ? {} : {
     "Security Command Centre notification configs" = {
       identities = ["serviceAccount:${var.tf_bootstrap_email}"]
       resources  = ["*"]
-      service    = "securitycenter.googleapis.com"
-      method     = "*"
+      operations = {
+        "pubsub.googleapis.com"         = ["IAMPolicy.GetIamPolicy", "IAMPolicy.SetIamPolicy", "IAMPolicy.TestIamPermissions"]
+        "securitycenter.googleapis.com" = ["*"]
+      }
     }
   }
 
@@ -132,11 +135,19 @@ resource "google_access_context_manager_service_perimeter_egress_policy" "rules"
   egress_to {
     resources = each.value.resources
 
-    operations {
-      service_name = each.value.service
+    dynamic "operations" {
+      for_each = each.value.operations
 
-      method_selectors {
-        method = each.value.method
+      content {
+        service_name = operations.key
+
+        dynamic "method_selectors" {
+          for_each = operations.value
+
+          content {
+            method = method_selectors.value
+          }
+        }
       }
     }
   }
@@ -159,11 +170,19 @@ resource "google_access_context_manager_service_perimeter_dry_run_egress_policy"
   egress_to {
     resources = each.value.resources
 
-    operations {
-      service_name = each.value.service
+    dynamic "operations" {
+      for_each = each.value.operations
 
-      method_selectors {
-        method = each.value.method
+      content {
+        service_name = operations.key
+
+        dynamic "method_selectors" {
+          for_each = operations.value
+
+          content {
+            method = method_selectors.value
+          }
+        }
       }
     }
   }
